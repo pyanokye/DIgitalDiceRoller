@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Dice Roller</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeInUp 1s ease-out;
+            transition: transform 0.3s ease;
+        }
+
+        .control-panel:hover {
+            transform: translateY(-5px);
+        }
+
+        .panel-title {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            color: #fff;
+        }
+
+        .dice-display {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .dice-result {
+            font-size: 4rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4ade80;
+            margin-right: 8px;
+            animation: blink 2s infinite;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .dice-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .dice-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            color: white;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .dice-btn:hover, .dice-btn.active {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: #feca57;
+            transform: scale(1.05);
+        }
+
+        .roll-btn {
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            padding: 1.5rem 2rem;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 8px 32px rgba(255, 107, 107, 0.3);
+        }
+
+        .roll-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(255, 107, 107, 0.4);
+        }
+
+        .roll-btn:active {
+            transform: translateY(0);
+        }
+
+        .roll-btn.rolling {
+            animation: shake 0.5s ease-in-out infinite;
+            background: linear-gradient(45deg, #feca57, #ff9ff3);
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .setting-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .setting-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .setting-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 0.75rem;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .setting-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .history {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeInUp 1s ease-out 0.3s both;
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 1rem;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(5px);
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .quick-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .quick-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes blink {
+            0%, 50% {
+                opacity: 1;
+            }
+            51%, 100% {
+                opacity: 0.3;
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-5px);
+            }
+            75% {
+                transform: translateX(5px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .control-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .control-panel {
+                padding: 1.5rem;
+            }
+
+            .dice-result {
+                font-size: 3rem;
+            }
+
+            .roll-btn {
+                padding: 1.2rem 1.5rem;
+                font-size: 1.1rem;
+            }
+
+            .dice-selector {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .quick-actions {
+                justify-content: stretch;
+            }
+
+            .quick-btn {
+                flex: 1;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dice-selector {
+                grid-template-columns: 1fr;
+            }
+
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎲 Smart Dice Roller</h1>
+            <p class="subtitle">Embedded System Controller</p>
+        </header>
+
+        <div class="control-grid">
+            <!-- Main Control Panel -->
+            <div class="control-panel">
+                <h2 class="panel-title">Dice Control</h2>
+                
+                <div class="connection-status">
+                    <span class="status-indicator" id="statusIndicator"></span>
+                    <span id="connectionStatus">Not Connected</span>
+                </div>
+
+                <div style="margin-bottom: 1rem;">
+                    <button class="quick-btn" onclick="connectToArduino()" id="connectBtn" style="width: 48%; margin-right: 2%;">Connect Arduino</button>
+                    <button class="quick-btn" onclick="disconnectFromArduino()" id="disconnectBtn" style="width: 48%;">Disconnect</button>
+                </div>
+
+                <div class="dice-display">
+                    <div class="dice-result" id="diceResult">6</div>
+                    <div>Last Roll</div>
+                </div>
+
+                <div class="controls">
+                    <div class="dice-selector">
+                        <button class="dice-btn active" data-sides="4">D4</button>
+                        <button class="dice-btn" data-sides="6">D6</button>
+                        <button class="dice-btn" data-sides="8">D8</button>
+                        <button class="dice-btn" data-sides="10">D10</button>
+                        <button class="dice-btn" data-sides="12">D12</button>
+                        <button class="dice-btn" data-sides="20">D20</button>
+                    </div>
+
+                    <button class="roll-btn" id="rollBtn" onclick="rollDice()">
+                        🎲 Roll Dice
+                    </button>
+
+                    <div class="quick-actions">
+                        <button class="quick-btn" onclick="rollMultiple(2)">Roll 2x</button>
+                        <button class="quick-btn" onclick="rollMultiple(3)">Roll 3x</button>
+                        <button class="quick-btn" onclick="clearHistory()">Clear History</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Panel -->
+            <div class="control-panel">
+                <h2 class="panel-title">Device Settings</h2>
+                
+                <div class="settings-grid">
+                    <div class="setting-item">
+                        <label class="setting-label">Roll Speed</label>
+                        <input type="range" class="setting-input" min="1" max="10" value="5" id="rollSpeed">
+                    </div>
+                    
+                    <div class="setting-item">
+                        <label class="setting-label">Auto-Roll Count</label>
+                        <input type="number" class="setting-input" placeholder="Number of rolls" min="1" max="10" value="1" id="autoRollCount">
+                    </div>
+                    
+                    <div class="setting-item">
+                        <label class="setting-label">Device IP</label>
+                        <input type="text" class="setting-input" placeholder="192.168.1.100" id="deviceIP">
+                    </div>
+                    
+                    <div class="setting-item">
+                        <label class="setting-label">WiFi Network</label>
+                        <input type="text" class="setting-input" placeholder="Network Name" id="wifiNetwork">
+                    </div>
+                </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <button class="quick-btn" onclick="saveSettings()" style="width: 100%;">Save Settings</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Roll History -->
+        <div class="history">
+            <h2 class="panel-title">Roll History</h2>
+            <div class="history-list" id="historyList">
+                <div class="history-item">
+                    <span>D6 → 4</span>
+                    <span>2:34 PM</span>
+                </div>
+                <div class="history-item">
+                    <span>D20 → 17</span>
+                    <span>2:33 PM</span>
+                </div>
+                <div class="history-item">
+                    <span>D6 → 2</span>
+                    <span>2:32 PM</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentDiceSides = 4;
+        let isRolling = false;
+        let rollHistory = [];
+
+        // Initialize dice selector
+        document.querySelectorAll('.dice-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelector('.dice-btn.active').classList.remove('active');
+                this.classList.add('active');
+                currentDiceSides = parseInt(this.dataset.sides);
+            });
+        });
+
+        // Roll dice function with Arduino integration
+        async function rollDice() {
+            if (isRolling) return;
+            
+            isRolling = true;
+            const rollBtn = document.getElementById('rollBtn');
+            const diceResult = document.getElementById('diceResult');
+            
+            rollBtn.classList.add('rolling');
+            rollBtn.textContent = '🎲 Rolling...';
+            
+            // Send roll command to Arduino
+            await sendToDevice(`ROLL:${currentDiceSides}`);
+            
+            // If Arduino is connected, wait for response
+            if (serialPort) {
+                // Arduino will send back the result - don't generate local result
+                setTimeout(() => {
+                    if (isRolling) {
+                        // Fallback if no response received in 5 seconds
+                        console.log('No response from Arduino, using fallback');
+                        completeRoll();
+                    }
+                }, 5000);
+            } else {
+                // Simulate local roll if not connected
+                setTimeout(() => {
+                    completeRoll();
+                }, 1000);
+            }
+        }
+
+        // Complete the roll animation - only called for fallback or when not connected
+        function completeRoll(result = null) {
+            const rollBtn = document.getElementById('rollBtn');
+            const diceResult = document.getElementById('diceResult');
+            
+            if (!result) {
+                result = Math.floor(Math.random() * currentDiceSides) + 1;
+            }
+            
+            diceResult.textContent = result;
+            addToHistory(`D${currentDiceSides}`, result);
+            
+            rollBtn.classList.remove('rolling');
+            rollBtn.textContent = '🎲 Roll Dice';
+            isRolling = false;
+        }
+
+        // Roll multiple dice
+        function rollMultiple(count) {
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => rollDice(), i * 1000);
+            }
+        }
+
+        // Add roll to history
+        function addToHistory(diceType, result) {
+            const now = new Date();
+            const time = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
+            rollHistory.unshift({
+                dice: diceType,
+                result: result,
+                time: time
+            });
+            
+            // Keep only last 20 rolls
+            if (rollHistory.length > 20) {
+                rollHistory = rollHistory.slice(0, 20);
+            }
+            
+            updateHistoryDisplay();
+        }
+
+        // Update history display
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = rollHistory.map(roll => 
+                `<div class="history-item">
+                    <span>${roll.dice} → ${roll.result}</span>
+                    <span>${roll.time}</span>
+                </div>`
+            ).join('');
+        }
+
+        // Clear history
+        function clearHistory() {
+            rollHistory = [];
+            updateHistoryDisplay();
+        }
+
+        // Save settings
+        function saveSettings() {
+            const settings = {
+                rollSpeed: document.getElementById('rollSpeed').value,
+                autoRollCount: document.getElementById('autoRollCount').value,
+                deviceIP: document.getElementById('deviceIP').value,
+                wifiNetwork: document.getElementById('wifiNetwork').value
+            };
+            
+            // Send settings to device (simulate)
+            sendToDevice(`SETTINGS:${JSON.stringify(settings)}`);
+            
+            // Show confirmation
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = 'Settings Saved!';
+            btn.style.background = 'linear-gradient(45deg, #4ade80, #22d3ee)';
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = '';
+            }, 2000);
+        }
+
+        // Serial communication variables
+        let serialPort = null;
+        let writer = null;
+        let reader = null;
+
+        // Check if Web Serial API is supported
+        const isSerialSupported = 'serial' in navigator;
+
+        // Connect to Arduino via USB/Serial
+        async function connectToArduino() {
+            if (!isSerialSupported) {
+                alert('Web Serial API not supported. Please use Chrome/Edge browser.');
+                return;
+            }
+
+            try {
+                // Request a port and open the connection
+                serialPort = await navigator.serial.requestPort();
+                await serialPort.open({ 
+                    baudRate: 9600,
+                    dataBits: 8,
+                    stopBits: 1,
+                    parity: 'none'
+                });
+
+                // IMPORTANT: Wait for Arduino to reset and start up
+                console.log('Arduino resetting... waiting 3 seconds...');
+                updateConnectionStatus('resetting');
+                await new Promise(resolve => setTimeout(resolve, 3000));
+
+                // Set up writer and reader
+                writer = serialPort.writable.getWriter();
+                reader = serialPort.readable.getReader();
+
+                // Wait a bit more for Arduino to be fully ready
+                await new Promise(resolve => setTimeout(resolve, 1000));
+
+                // Update connection status
+                updateConnectionStatus(true);
+                
+                // Start listening for Arduino responses
+                listenForArduinoData();
+                
+                console.log('Connected to Arduino successfully!');
+                
+            } catch (error) {
+                console.error('Error connecting to Arduino:', error);
+                updateConnectionStatus(false);
+            }
+        }
+
+        // Disconnect from Arduino
+        async function disconnectFromArduino() {
+            try {
+                if (reader) {
+                    await reader.cancel();
+                    await reader.releaseLock();
+                }
+                if (writer) {
+                    await writer.releaseLock();
+                }
+                if (serialPort) {
+                    await serialPort.close();
+                }
+                
+                serialPort = null;
+                writer = null;
+                reader = null;
+                
+                updateConnectionStatus(false);
+                console.log('Disconnected from Arduino');
+                
+            } catch (error) {
+                console.error('Error disconnecting:', error);
+            }
+        }
+
+        // Send commands to Arduino
+        async function sendToDevice(command) {
+            if (!writer) {
+                console.log('Not connected to Arduino');
+                return;
+            }
+
+            try {
+                const data = new TextEncoder().encode(command + '\n');
+                await writer.write(data);
+                console.log(`Sent to Arduino: ${command}`);
+            } catch (error) {
+                console.error('Error sending data:', error);
+                updateConnectionStatus(false);
+            }
+        }
+
+        // Listen for data from Arduino
+        async function listenForArduinoData() {
+            try {
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    
+                    const receivedData = new TextDecoder().decode(value);
+                    console.log('Received from Arduino:', receivedData);
+                    
+                    // Process Arduino responses
+                    handleArduinoResponse(receivedData.trim());
+                }
+            } catch (error) {
+                console.error('Error reading from Arduino:', error);
+                updateConnectionStatus(false);
+            }
+        }
+
+        // Handle responses from Arduino
+        function handleArduinoResponse(data) {
+            if (data.startsWith('ROLL_RESULT:')) {
+                const result = parseInt(data.split(':')[1]);
+                document.getElementById('diceResult').textContent = result;
+            } else if (data.startsWith('STATUS:')) {
+                const status = data.split(':')[1];
+                console.log('Arduino status:', status);
+            } else if (data.startsWith('ERROR:')) {
+                const error = data.split(':')[1];
+                console.error('Arduino error:', error);
+            }
+        }
+
+        // Update connection status
+        function updateConnectionStatus(status = false) {
+            const statusElement = document.getElementById('connectionStatus');
+            const indicator = document.getElementById('statusIndicator');
+            const connectBtn = document.getElementById('connectBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+            
+            if (status === 'resetting') {
+                statusElement.textContent = 'Arduino Resetting...';
+                indicator.style.background = '#fbbf24'; // Yellow
+                connectBtn.style.display = 'none';
+                disconnectBtn.style.display = 'inline-block';
+                disconnectBtn.style.width = '100%';
+            } else if (status === true) {
+                statusElement.textContent = 'Connected to Arduino';
+                indicator.style.background = '#4ade80';
+                connectBtn.style.display = 'none';
+                disconnectBtn.style.display = 'inline-block';
+                disconnectBtn.style.width = '100%';
+            } else {
+                statusElement.textContent = 'Arduino Disconnected';
+                indicator.style.background = '#ef4444';
+                connectBtn.style.display = 'inline-block';
+                disconnectBtn.style.display = 'inline-block';
+                connectBtn.style.width = '48%';
+                disconnectBtn.style.width = '48%';
+            }
+        }
+
+        // Update connection status every 5 seconds
+        setInterval(updateConnectionStatus, 5000);
+
+        // Initialize default settings
+        document.getElementById('deviceIP').value = '192.168.1.100';
+        document.getElementById('wifiNetwork').value = 'MyNetwork';
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                rollDice();
+            }
+        });
+
+        // Touch gestures for mobile
+        let touchStartY = 0;
+        document.addEventListener('touchstart', function(e) {
+            touchStartY = e.touches[0].clientY;
+        });
+
+        document.addEventListener('touchend', function(e) {
+            const touchEndY = e.changedTouches[0].clientY;
+            const swipeDistance = touchStartY - touchEndY;
+            
+            // Swipe up to roll
+            if (swipeDistance > 50) {
+                rollDice();
+            }
+        });
+
+        // PWA functionality
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(console.error);
+        }
+    </script>
+</body>
+</html>
